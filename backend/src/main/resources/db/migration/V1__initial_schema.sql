@@ -1,0 +1,64 @@
+CREATE TABLE permissions (id BIGINT AUTO_INCREMENT PRIMARY KEY, code VARCHAR(80) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL);
+CREATE TABLE roles (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(40) NOT NULL UNIQUE);
+CREATE TABLE role_permissions (role_id BIGINT NOT NULL, permission_id BIGINT NOT NULL, PRIMARY KEY(role_id,permission_id), FOREIGN KEY(role_id) REFERENCES roles(id), FOREIGN KEY(permission_id) REFERENCES permissions(id));
+CREATE TABLE users (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ full_name VARCHAR(120) NOT NULL, email VARCHAR(160) NOT NULL UNIQUE, password_hash VARCHAR(255) NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, last_login_at TIMESTAMP(6)
+);
+CREATE TABLE user_roles (user_id BIGINT NOT NULL, role_id BIGINT NOT NULL, PRIMARY KEY(user_id,role_id), FOREIGN KEY(user_id) REFERENCES users(id), FOREIGN KEY(role_id) REFERENCES roles(id));
+CREATE TABLE employees (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, user_id BIGINT, first_name VARCHAR(80) NOT NULL, last_name VARCHAR(80) NOT NULL, document VARCHAR(40) UNIQUE,
+ job_title VARCHAR(80) NOT NULL, hire_date DATE NOT NULL, active BOOLEAN NOT NULL DEFAULT TRUE, base_salary DECIMAL(14,2) NOT NULL, shift_name VARCHAR(60),
+ created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ FOREIGN KEY(user_id) REFERENCES users(id)
+);
+CREATE TABLE suppliers (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, legal_name VARCHAR(160) NOT NULL, tax_id VARCHAR(40) NOT NULL UNIQUE, phone VARCHAR(50), email VARCHAR(160), address VARCHAR(250),
+ lead_time_days INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE, created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), updated_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), deleted BOOLEAN NOT NULL DEFAULT FALSE
+);
+CREATE TABLE inventory_categories (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, active BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE TABLE inventory_items (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ sku VARCHAR(40) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL, unit VARCHAR(20) NOT NULL, current_stock DECIMAL(14,3) NOT NULL DEFAULT 0,
+ minimum_stock DECIMAL(14,3) NOT NULL DEFAULT 0, purchase_price DECIMAL(14,2) NOT NULL DEFAULT 0, expiration_date DATE, active BOOLEAN NOT NULL DEFAULT TRUE,
+ category_id BIGINT, FOREIGN KEY(category_id) REFERENCES inventory_categories(id)
+);
+CREATE TABLE stock_movements (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ item_id BIGINT NOT NULL, type VARCHAR(30) NOT NULL, quantity DECIMAL(14,3) NOT NULL, previous_stock DECIMAL(14,3) NOT NULL, resulting_stock DECIMAL(14,3) NOT NULL,
+ reference_type VARCHAR(40), reference_id BIGINT, notes VARCHAR(250), FOREIGN KEY(item_id) REFERENCES inventory_items(id), INDEX idx_stock_item_date(item_id,created_at)
+);
+CREATE TABLE purchases (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, supplier_id BIGINT NOT NULL, purchase_number VARCHAR(40) NOT NULL UNIQUE, purchase_date TIMESTAMP(6) NOT NULL, status VARCHAR(20) NOT NULL,
+ subtotal DECIMAL(14,2) NOT NULL, taxes DECIMAL(14,2) NOT NULL, total DECIMAL(14,2) NOT NULL, created_by BIGINT NOT NULL, created_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+ FOREIGN KEY(supplier_id) REFERENCES suppliers(id), FOREIGN KEY(created_by) REFERENCES users(id)
+);
+CREATE TABLE purchase_details (id BIGINT AUTO_INCREMENT PRIMARY KEY, purchase_id BIGINT NOT NULL, inventory_item_id BIGINT NOT NULL, quantity DECIMAL(14,3) NOT NULL, unit_price DECIMAL(14,2) NOT NULL, subtotal DECIMAL(14,2) NOT NULL, FOREIGN KEY(purchase_id) REFERENCES purchases(id), FOREIGN KEY(inventory_item_id) REFERENCES inventory_items(id));
+CREATE TABLE menu_categories (id BIGINT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100) NOT NULL UNIQUE, display_order INT NOT NULL DEFAULT 0, active BOOLEAN NOT NULL DEFAULT TRUE);
+CREATE TABLE menu_items (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ name VARCHAR(120) NOT NULL, description VARCHAR(500), category VARCHAR(40) NOT NULL, price DECIMAL(14,2) NOT NULL, image_url VARCHAR(500), available BOOLEAN NOT NULL DEFAULT TRUE
+);
+CREATE TABLE menu_item_ingredients (id BIGINT AUTO_INCREMENT PRIMARY KEY, menu_item_id BIGINT NOT NULL, inventory_item_id BIGINT NOT NULL, quantity DECIMAL(14,3) NOT NULL, UNIQUE(menu_item_id,inventory_item_id), FOREIGN KEY(menu_item_id) REFERENCES menu_items(id), FOREIGN KEY(inventory_item_id) REFERENCES inventory_items(id));
+CREATE TABLE restaurant_tables (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ number INT NOT NULL UNIQUE, capacity INT NOT NULL, sector VARCHAR(60) NOT NULL, status VARCHAR(30) NOT NULL
+);
+CREATE TABLE orders (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ restaurant_table_id BIGINT NOT NULL, employee_id BIGINT NOT NULL, status VARCHAR(20) NOT NULL, opened_at TIMESTAMP(6) NOT NULL, closed_at TIMESTAMP(6),
+ FOREIGN KEY(restaurant_table_id) REFERENCES restaurant_tables(id), FOREIGN KEY(employee_id) REFERENCES users(id), INDEX idx_order_table_status(restaurant_table_id,status)
+);
+CREATE TABLE order_details (id BIGINT AUTO_INCREMENT PRIMARY KEY, order_id BIGINT NOT NULL, menu_item_id BIGINT NOT NULL, quantity INT NOT NULL, unit_price DECIMAL(14,2) NOT NULL, notes VARCHAR(300), FOREIGN KEY(order_id) REFERENCES orders(id), FOREIGN KEY(menu_item_id) REFERENCES menu_items(id));
+CREATE TABLE invoices (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ invoice_number VARCHAR(30) NOT NULL UNIQUE, order_id BIGINT NOT NULL UNIQUE, issued_at TIMESTAMP(6) NOT NULL, payment_method VARCHAR(30) NOT NULL,
+ subtotal DECIMAL(14,2) NOT NULL, tip DECIMAL(14,2) NOT NULL, total DECIMAL(14,2) NOT NULL, FOREIGN KEY(order_id) REFERENCES orders(id)
+);
+CREATE TABLE invoice_details (id BIGINT AUTO_INCREMENT PRIMARY KEY, invoice_id BIGINT NOT NULL, product_name VARCHAR(120) NOT NULL, quantity INT NOT NULL, unit_price DECIMAL(14,2) NOT NULL, subtotal DECIMAL(14,2) NOT NULL, FOREIGN KEY(invoice_id) REFERENCES invoices(id));
+CREATE TABLE sales (
+ id BIGINT AUTO_INCREMENT PRIMARY KEY, version BIGINT, created_at TIMESTAMP(6) NOT NULL, updated_at TIMESTAMP(6) NOT NULL, deleted BOOLEAN NOT NULL DEFAULT FALSE,
+ invoice_id BIGINT NOT NULL UNIQUE, sold_at TIMESTAMP(6) NOT NULL, total DECIMAL(14,2) NOT NULL, payment_method VARCHAR(30) NOT NULL, FOREIGN KEY(invoice_id) REFERENCES invoices(id)
+);
+CREATE TABLE supply_chain (id BIGINT AUTO_INCREMENT PRIMARY KEY, supplier_id BIGINT NOT NULL, inventory_item_id BIGINT NOT NULL, supplier_sku VARCHAR(80), last_cost DECIMAL(14,2), lead_time_days INT NOT NULL DEFAULT 0, preferred BOOLEAN NOT NULL DEFAULT FALSE, UNIQUE(supplier_id,inventory_item_id), FOREIGN KEY(supplier_id) REFERENCES suppliers(id), FOREIGN KEY(inventory_item_id) REFERENCES inventory_items(id));
+CREATE TABLE audit_logs (id BIGINT AUTO_INCREMENT PRIMARY KEY, username VARCHAR(160) NOT NULL, action VARCHAR(60) NOT NULL, entity_type VARCHAR(80) NOT NULL, entity_id VARCHAR(60), changes_json JSON, ip_address VARCHAR(64), created_at TIMESTAMP(6) NOT NULL, INDEX idx_audit_date(created_at));

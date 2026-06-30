@@ -1,0 +1,20 @@
+{
+  "info":{"name":"RESTAURANT API","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},
+  "variable":[{"key":"baseUrl","value":"http://localhost:8080/api"},{"key":"token","value":""},{"key":"orderId","value":"1"}],
+  "item":[
+    {"name":"Auth","item":[
+      {"name":"Login","event":[{"listen":"test","script":{"exec":["const body=pm.response.json(); pm.collectionVariables.set('token',body.accessToken);"]}}],"request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"email\":\"admin@restaurant.local\",\"password\":\"Admin123!\"}"},"url":"{{baseUrl}}/auth/login"}},
+      {"name":"Me","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/auth/me"}}
+    ]},
+    {"name":"Operación","item":[
+      {"name":"Listar mesas","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/tables"}},
+      {"name":"Abrir pedido mesa 1","event":[{"listen":"test","script":{"exec":["pm.collectionVariables.set('orderId',pm.response.json().id);"]}}],"request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"tableId\":1}"},"url":"{{baseUrl}}/orders"}},
+      {"name":"Agregar hamburguesa","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"menuItemId\":1,\"quantity\":2,\"notes\":\"\"}"},"url":"{{baseUrl}}/orders/{{orderId}}/items"}},
+      {"name":"Facturar","request":{"method":"POST","header":[{"key":"Authorization","value":"Bearer {{token}}"},{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\"paymentMethod\":\"CASH\"}"},"url":"{{baseUrl}}/orders/{{orderId}}/invoice"}}
+    ]},
+    {"name":"Inventario","item":[
+      {"name":"Stock bajo","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/inventory/low-stock"}},
+      {"name":"Próximos vencimientos","request":{"method":"GET","header":[{"key":"Authorization","value":"Bearer {{token}}"}],"url":"{{baseUrl}}/inventory/expiring?days=30"}}
+    ]}
+  ]
+}

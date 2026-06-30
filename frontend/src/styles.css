@@ -1,0 +1,2 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap');
+*{box-sizing:border-box}body{margin:0}.brand{font-family:'DM Serif Display',serif;letter-spacing:.02em}.table-card{transition:transform .2s,box-shadow .2s}.table-card:hover{transform:translateY(-3px);box-shadow:0 16px 35px rgba(30,45,35,.16)}@media print{.no-print{display:none!important}.MuiDrawer-root{display:none}.MuiBox-root{margin:0!important}}

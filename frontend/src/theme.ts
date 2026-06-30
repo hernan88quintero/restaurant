@@ -1,0 +1,2 @@
+import {createTheme} from '@mui/material/styles';
+export const theme=createTheme({palette:{mode:'light',primary:{main:'#315b46'},secondary:{main:'#d89551'},background:{default:'#f4f1e9',paper:'#fffdf8'}},shape:{borderRadius:14},typography:{fontFamily:'Inter,system-ui,sans-serif',h4:{fontWeight:750},h5:{fontWeight:700}},components:{MuiCard:{styleOverrides:{root:{boxShadow:'0 10px 35px rgba(37,50,41,.08)',border:'1px solid rgba(49,91,70,.08)'}}},MuiButton:{defaultProps:{disableElevation:true}}}});
